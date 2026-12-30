@@ -33,7 +33,12 @@ function memo(id){const l=D.logs.find(x=>x.id===id);sheet(`<h2>${esc(sub(l.sid).
 const close_=close;
 function saveMemo(id){D.logs.find(x=>x.id===id).memo=$('#m').value.trim();save();close()}
 
-function subjects(){sheet(`<h2>과목 관리</h2><div class="row"><input id="n" placeholder="새로운 과목 이름 입력"><button class="pri" style="white-space:nowrap" onclick="addSub()">추가</button></div>${D.subs.map(s=>`<div class="item row"><i class="dot" style="background:${s.c}"></i><span class="grow">${esc(s.n)}</span><button style="padding:8px" aria-label="위로" onclick="orderSub('${s.id}',-1)">▲</button><button style="padding:8px" aria-label="아래로" onclick="orderSub('${s.id}',1)">▼</button><button onclick="renameSub('${s.id}')">수정</button><button onclick="delSub('${s.id}')">🗑</button></div>`).join('')}<button style="width:100%" onclick="close_()">완료</button>`)}
+const icon=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const ib=(label,d,fn,color='#94a3b8')=>`<button aria-label="${label}" style="background:none;padding:0;width:30px;height:36px;display:grid;place-items:center;flex:none;color:${color}" onclick="${fn}">${icon(d)}</button>`;
+function subjects(){sheet(`<h2>과목 관리</h2><div class="row"><input id="n" placeholder="새로운 과목 이름 입력"><button class="pri" style="white-space:nowrap" onclick="addSub()">추가</button></div><p class="sub">색 동그라미를 누르면 색상을 바꿀 수 있어요.</p>${D.subs.map(s=>`<div class="item row" style="gap:4px;cursor:default"><button aria-label="색상 변경" onclick="pickColor('${s.id}')" style="width:26px;height:26px;padding:0;border-radius:50%;flex:none;margin-right:8px;background:${s.c}"></button><span class="grow">${esc(s.n)}</span>${ib('위로','M7 14l5-5 5 5',`orderSub('${s.id}',-1)`)}${ib('아래로','M7 10l5 5 5-5',`orderSub('${s.id}',1)`)}${ib('이름 수정','M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',`renameSub('${s.id}')`)}${ib('삭제','M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M6 7l1 12a1 1 0 001 1h8a1 1 0 001-1l1-12M10 11v5M14 11v5',`delSub('${s.id}')`,'#f87171')}</div>`).join('')}<button style="width:100%;margin-top:10px" onclick="close_()">완료</button>`)}
+function pickColor(id){const s=sub(id),list=[...colors,'#ef4444','#a3e635','#2dd4bf','#818cf8','#e879f9','#a8a29e'];
+sheet(`<h2>${esc(s.n)} 색상</h2><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:10px">${list.map(c=>`<button aria-label="${c}" onclick="setColor('${id}','${c}')" style="aspect-ratio:1;padding:0;border-radius:50%;background:${c};${c===s.c?'outline:3px solid #fff;outline-offset:2px':''}"></button>`).join('')}</div><p class="sub">원하는 색 직접 고르기</p><input type="color" value="${s.c}" style="height:48px;padding:4px" onchange="setColor('${id}',this.value)"><button style="width:100%" onclick="subjects()">뒤로</button>`)}
+function setColor(id,c){sub(id).c=c;save();subjects()}
 function orderSub(id,n){const i=D.subs.findIndex(s=>s.id===id),j=i+n;if(j<0||j>=D.subs.length)return;[D.subs[i],D.subs[j]]=[D.subs[j],D.subs[i]];save();subjects()}
 function addSub(){const n=$('#n').value.trim();if(!n)return;D.subs.push({id:'s'+Date.now(),n,c:colors[D.subs.length%8]});save();subjects()}
 function renameSub(id){const s=sub(id),n=prompt('과목 이름',s.n)?.trim();if(n){s.n=n;save();subjects()}}
@@ -75,12 +80,18 @@ let s=+new Date(d+'T'+a),e=+new Date(d+'T'+b);if(e<s)e+=864e5;if(e>Date.now())re
 let l=D.logs.find(x=>x.id===id);if(!l)D.logs.push(l={id:Date.now(),memo:''});Object.assign(l,{sid:$('#ls').value,s,e});save();close()}
 function delLog(id){if(confirm('이 기록을 삭제할까요?')){D.logs=D.logs.filter(x=>x.id!==id);save();close()}}
 
+const TIERS=[[0,'책상 위의 먼지 한 톨|연필 뚜껑 여는 중|첫 페이지 앞에서'],[3,'책상에 뿌린 씨앗|작심삼일 돌파|의자와 친해지는 중'],[6,'싹트는 씨앗|흙을 뚫고 나온 싹|시동이 걸렸어요'],[9,'꾸준한 새싹|물 먹은 새싹|하루하루 초록초록'],[12,'푸른 잎사귀|햇살 받는 잎사귀|두 번째 잎이 났어요'],[15,'어린 나무|보름을 채운 나무|뿌리 내리는 중'],[18,'쑥쑥 크는 나무|키가 한 뼘 자랐어요|가지를 뻗는 중'],[21,'단단한 나무|습관이 싹튼 3주|바람에도 거뜬'],[24,'흔들림 없는 루틴|알람보다 정확한 사람|오늘도 그 자리에'],[27,'습관의 완성|한 달이 코앞|몸이 먼저 책상으로'],[30,'책상의 주인|한 달을 해낸 사람|의자가 알아보는 사람|필통의 지휘관|문제집 정복자'],[35,'끈기의 아이콘|지칠 줄 모르는 연필|꾸준함이 무기|오답노트의 친구|포기를 모르는 사람'],[40,'몰입의 고수|시간을 잊은 사람|집중력 충전 완료|고요한 열정|페이지를 넘기는 바람'],[45,'도서관의 수호자|책장의 파수꾼|밑줄의 장인|지식 수집가|새벽별의 친구'],[50,'책상의 전설|오십일의 기적|살아있는 루틴|기록을 쓰는 사람|끝까지 해낸 사람'],[60,'전설의 두 번째 장|두 달째 빛나는 전설|전설은 계속된다|손끝에 밴 습관|깊어지는 실력'],[70,'전설 속의 집중력|소음도 비켜 가는 전설|한 우물의 깊이|빈틈없는 흐름|눈빛이 달라진 사람'],[80,'흔들리지 않는 전설|태풍에도 책상 앞|단단해진 마음|여든 날의 무게|꾸준함의 증인'],[90,'신화를 앞둔 전설|백일이 보여요|마지막 고개|정상 바로 아래|거의 다 왔어요'],[100,'책상의 신화|백일의 주인공|전설을 넘은 사람|백 번의 약속|이름이 곧 꾸준함']];
+const IDLE=[[11,'처음부터 다시여도 괜찮아요|책이 당신을 기억해요|오늘 10분이면 새 출발|돌아올 자리는 그대로|첫 장부터 가볍게|다시 온 것만으로 충분해요|새 마음으로 한 페이지'],[4,'책상에 먼지가 쌓여요|연필이 잠들었어요|의자가 외로워해요|새싹이 물을 기다려요|한 문제만 풀어볼까요|책갈피가 길을 잃겠어요|타이머가 기다리다 졸아요'],[1,'잠깐 쉬는 중인가요?|책갈피가 그대로예요|타이머가 심심해해요|다시 켤 시간이에요|5분만 앉아볼까요|충전은 다 됐나요?|오늘은 살짝 펼쳐볼까요']];
+// 날짜마다 다음 문구로 넘어감. 하루 이상 통째로 쉬면 휴식 문구(오늘은 제외하고 셈)
+function phrase(best,keys){const t=day0(new Date()),n=Math.round((t-new Date(2026,0,1))/864e5),last=[...keys].sort().pop(),gap=last?Math.round((t-new Date(last+'T00:00'))/864e5):0;
+const list=(gap>1?IDLE.find(x=>gap-1>=x[0]):[...TIERS].reverse().find(x=>best>=x[0]))[1].split('|');return list[Math.abs(n)%list.length]}
+
 function report(){const ls=all(),days={},slot=Array(8).fill(0);
 ls.forEach(l=>{for(let t=l.s;t<l.e;){const d=new Date(t),next=Math.min(l.e,+new Date(d.getFullYear(),d.getMonth(),d.getDate(),(Math.floor(d.getHours()/3)+1)*3));days[ymd(d)]=(days[ymd(d)]||0)+next-t;slot[Math.floor(d.getHours()/3)]+=next-t;t=next}});
 let best=0,run=0,prev;Object.keys(days).sort().forEach(k=>{const d=new Date(k+'T00:00');run=prev&&ymd(add(prev,1))===k?run+1:1;prev=d;best=Math.max(best,run)});
 const top=Object.entries(days).sort((a,b)=>b[1]-a[1])[0],i=slot.indexOf(Math.max(...slot)),total=ls.reduce((t,l)=>t+l.e-l.s,0);
 const periods=new Set(Object.keys(days).map(k=>{const d=new Date(k+'T00:00');return avg===7?ymd(add(d,-((d.getDay()+6)%7))):k.slice(0,7)})).size||1;
-const title=best>=100?'책상의 전설':best>=30?'책상의 주인':best>=7?'꾸준한 새싹':'책상 위의 먼지 한 톨';
+const title=phrase(best,Object.keys(days));
 return `<h1>종합 리포트</h1><div class="card"><span class="sub">전체 누적 공부시간</span><div class="big on">${dur(total)}</div></div>
 <div class="card">🔥 최장 공부기간 <h2>${best}일 연속</h2><span class="sub">${title}</span></div>
 <div class="card">🕒 주 공부시간대<h2>${total?String(i*3).padStart(2,'0')+':00 - '+String(i*3+3).padStart(2,'0')+':00':'기록 없음'}</h2>⭐ 최대 공부 (1일)<h2>${top?dur(top[1]):'0분'}</h2><span class="sub">${top?top[0]:''}</span></div>
